@@ -30,23 +30,13 @@ class ProxyViewModel(
     fun setMetricsVisible(visible: Boolean) = engine.setMetricsEnabled(visible)
 
     /**
-     * Возврат приложения на передний план. Живую сессию не трогаем - открытие окна
-     * не событие сети, а пинок ядру рециклил бы рабочие аллокации. Мёртвую поднимаем
-     * только с явного согласия ([AppPreferences.autoConnectFlow]): намерение переживает
-     * смерть процесса и перезагрузку, поэтому без настройки открытие приложения
-     * поднимало VPN само и отбирало tun у чужого.
+     * Запуск по открытию окна запрещён: открытие приложения не должно разрывать другой
+     * VPN и не должно поднимать наш туннель без явного решения пользователя.
      *
-     * [vpnConsent] - согласие на VpnService уже дано. Без него в WG-режиме стартовать
-     * нечем, а спрашивать молча, без действия пользователя, нельзя.
+     * Любой старт возможен только по вызову [start] из пользовательского действия.
      */
     fun onForeground(vpnConsent: Boolean) {
-        if (ProxyStore.status.value.phase != ProxyPhase.Idle) return
-        viewModelScope.launch {
-            if (!prefs.autoConnectFlow.first()) return@launch
-            if (!prefs.proxyDesiredFlow.first()) return@launch
-            if (!vpnConsent && prefs.clientConfigFlow.first().wireGuardActive) return@launch
-            launcher.start()
-        }
+        // Intentionally no-op: opening the app must not force disconnect another VPN.
     }
 
     /** Окно закрыл пользователь; ядро ждёт решения дальше и выдаст новую капчу. */
